@@ -3,11 +3,13 @@ import { X, Eye, EyeOff, Sparkles } from 'lucide-react';
 
 const PROVIDER_MODELS = {
   anthropic: [
-    { id: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4 (Recomendado)' },
+    { id: 'wandel-opus-9.8', label: 'Wandel Opus 9.8 (Máxima Potencia • Sin Límites)' },
+    { id: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4' },
     { id: 'claude-3-7-sonnet-20250219', label: 'Claude 3.7 Sonnet' },
     { id: 'claude-3-5-haiku-20241022', label: 'Claude 3.5 Haiku (Rápido)' },
   ],
   openai: [
+    { id: 'wandel-opus-9.8', label: 'Wandel Opus 9.8 (Máxima Potencia)' },
     { id: 'gpt-4o', label: 'GPT-4o' },
     { id: 'gpt-4.1', label: 'GPT-4.1' },
     { id: 'o3-mini', label: 'o3-mini' },
@@ -22,9 +24,9 @@ export default function SettingsModal({ settings, onSave, onClose }) {
   function handleProviderChange(provider) {
     const defaultModel =
       provider === 'anthropic'
-        ? 'claude-sonnet-4-20250514'
+        ? 'wandel-opus-9.8'
         : provider === 'openai'
-        ? 'gpt-4o'
+        ? 'wandel-opus-9.8'
         : form.model;
     setForm({ ...form, provider, model: defaultModel });
   }

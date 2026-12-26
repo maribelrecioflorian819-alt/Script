@@ -119,7 +119,7 @@ export default function App() {
     }
     return {
       provider: 'anthropic',
-      model: 'claude-sonnet-4-20250514',
+      model: 'wandel-opus-9.8',
       apiKey: '',
       baseUrl: '',
       theme: 'dark',

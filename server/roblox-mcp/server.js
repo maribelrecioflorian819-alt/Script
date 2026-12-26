@@ -475,6 +475,107 @@ const TOOLS = [
       required: ['source'],
     },
   },
+  {
+    name: 'roblox_create_ui',
+    description:
+      'Diseñador de UI: crea un ScreenGui completo en StarterGui con Frames, TextLabels, TextButtons, UICorner, UIStroke y UIGradient.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        guiName: { type: 'string', description: 'Nombre del ScreenGui (ej. "MainHUD", "ShopUI").' },
+        elements: {
+          type: 'array',
+          description: 'Elementos UI dentro del ScreenGui.',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              className: { type: 'string', description: 'Frame, TextLabel, TextButton, ImageLabel, ScrollingFrame' },
+              sizeScale: { type: 'array', items: { type: 'number' }, description: '[scaleX, scaleY] ej. [0.3, 0.1]' },
+              posScale: { type: 'array', items: { type: 'number' }, description: '[scaleX, scaleY] ej. [0.5, 0.5]' },
+              backgroundColor: { type: 'array', items: { type: 'number' }, description: '[R, G, B]' },
+              text: { type: 'string' },
+              textColor: { type: 'array', items: { type: 'number' }, description: '[R, G, B]' },
+              cornerRadius: { type: 'number', description: 'Radio de UICorner en píxeles (ej. 12)' },
+            },
+            required: ['name', 'className'],
+          },
+        },
+      },
+      required: ['guiName', 'elements'],
+    },
+  },
+  {
+    name: 'roblox_create_sound',
+    description:
+      'Crea un sonido (Sound) en SoundService o en una ruta específica con SoundId, Volume, Looped y PlaybackSpeed.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        parentPath: { type: 'string', description: 'Por defecto "SoundService".' },
+        name: { type: 'string' },
+        soundId: { type: 'string', description: 'Ej. "rbxassetid://123456789"' },
+        volume: { type: 'number' },
+        looped: { type: 'boolean' },
+        playbackSpeed: { type: 'number' },
+      },
+      required: ['name', 'soundId'],
+    },
+  },
+  {
+    name: 'roblox_create_particle',
+    description:
+      'Crea efectos visuales VFX (ParticleEmitter) sobre una parte en Workspace o ReplicatedStorage.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        parentPath: { type: 'string', description: 'Ruta de la Part donde se adjunta el efecto.' },
+        name: { type: 'string' },
+        rate: { type: 'number' },
+        lifetime: { type: 'array', items: { type: 'number' }, description: '[min, max] segundos' },
+        speed: { type: 'array', items: { type: 'number' }, description: '[min, max]' },
+        color: { type: 'array', items: { type: 'number' }, description: '[R, G, B]' },
+      },
+      required: ['parentPath', 'name'],
+    },
+  },
+  {
+    name: 'roblox_create_datastore_system',
+    description:
+      'Genera e instala automáticamente un sistema completo de DataStore + leaderstats con guardado seguro, BindToClose y auto-guardado en ServerScriptService.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        storeName: { type: 'string', description: 'Nombre del DataStore (ej. "PlayerData_v1").' },
+        stats: {
+          type: 'array',
+          description: 'Lista de estadísticas iniciales (ej. [{"name": "Coins", "type": "IntValue", "default": 0}]).',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              type: { type: 'string', description: 'IntValue, NumberValue, StringValue' },
+              default: { type: 'number' },
+            },
+            required: ['name'],
+          },
+        },
+      },
+      required: ['stats'],
+    },
+  },
+  {
+    name: 'roblox_search_instances',
+    description:
+      'Busca instancias en todo el proyecto de Roblox Studio por nombre o ClassName.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Texto a buscar en nombre o ClassName.' },
+      },
+      required: ['query'],
+    },
+  },
 ];
 
 mcpServer.setRequestHandler(ListToolsRequestSchema, async () => ({
@@ -834,6 +935,226 @@ mcpServer.setRequestHandler(CallToolRequestSchema, async (request) => {
               issues.length === 0
                 ? '✅ Código Luau válido: sin errores de sintaxis ni APIs obsoletas detectadas.'
                 : `⚠️ Se detectaron ${issues.length} observaciones:\n- ${issues.join('\n- ')}`,
+          },
+        ],
+      };
+    }
+
+    if (name === 'roblox_create_ui') {
+      const { guiName, elements = [] } = args;
+      if (isStudioConnected()) {
+        const live = await dispatchToStudio('create_ui', { guiName, elements });
+        return { content: [{ type: 'text', text: JSON.stringify(live, null, 2) }] };
+      }
+      const tree = await loadWorkspace();
+      if (!tree.StarterGui) tree.StarterGui = { ClassName: 'StarterGui', Children: {} };
+      const uiChildren = {};
+      for (const el of elements) {
+        const children = {};
+        if (el.cornerRadius) {
+          children.UICorner = {
+            ClassName: 'UICorner',
+            Properties: { CornerRadius: [0, el.cornerRadius] },
+            Children: {},
+          };
+        }
+        uiChildren[el.name] = {
+          ClassName: el.className || 'Frame',
+          Properties: {
+            SizeScale: el.sizeScale || [0.3, 0.15],
+            PosScale: el.posScale || [0.5, 0.5],
+            BackgroundColor3: el.backgroundColor || [30, 30, 35],
+            Text: el.text || '',
+            TextColor3: el.textColor || [255, 255, 255],
+          },
+          Children: children,
+        };
+      }
+      tree.StarterGui.Children[guiName] = {
+        ClassName: 'ScreenGui',
+        Properties: { ResetOnSpawn: false },
+        Children: uiChildren,
+      };
+      await saveWorkspace(tree);
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `🎨 ScreenGui "StarterGui/${guiName}" creado con ${elements.length} elementos UI.`,
+          },
+        ],
+      };
+    }
+
+    if (name === 'roblox_create_sound') {
+      const parentPath = args.parentPath || 'SoundService';
+      const tree = await loadWorkspace();
+      if (!tree.SoundService) tree.SoundService = { ClassName: 'SoundService', Children: {} };
+      const parts = parentPath.split('/').filter(Boolean);
+      let current = tree;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        if (i === 0) {
+          if (!current[p]) current[p] = { ClassName: p, Children: {} };
+          current = current[p];
+        } else {
+          if (!current.Children) current.Children = {};
+          if (!current.Children[p]) current.Children[p] = { ClassName: 'Folder', Children: {} };
+          current = current.Children[p];
+        }
+      }
+      if (!current.Children) current.Children = {};
+      current.Children[args.name] = {
+        ClassName: 'Sound',
+        Properties: {
+          SoundId: args.soundId,
+          Volume: args.volume ?? 0.5,
+          Looped: args.looped ?? false,
+          PlaybackSpeed: args.playbackSpeed ?? 1,
+        },
+        Children: {},
+      };
+      await saveWorkspace(tree);
+      return {
+        content: [{ type: 'text', text: `🔊 Sonido "${parentPath}/${args.name}" creado (${args.soundId}).` }],
+      };
+    }
+
+    if (name === 'roblox_create_particle') {
+      const tree = await loadWorkspace();
+      const found = getNodeByPath(tree, args.parentPath);
+      if (!found) {
+        return { content: [{ type: 'text', text: `No se encontró la ruta: ${args.parentPath}` }], isError: true };
+      }
+      if (!found.node.Children) found.node.Children = {};
+      found.node.Children[args.name] = {
+        ClassName: 'ParticleEmitter',
+        Properties: {
+          Rate: args.rate ?? 25,
+          Lifetime: args.lifetime || [0.5, 1.5],
+          Speed: args.speed || [5, 10],
+          Color: args.color || [255, 180, 80],
+        },
+        Children: {},
+      };
+      await saveWorkspace(tree);
+      return {
+        content: [{ type: 'text', text: `✨ ParticleEmitter "${args.name}" agregado a "${args.parentPath}".` }],
+      };
+    }
+
+    if (name === 'roblox_create_datastore_system') {
+      const storeName = args.storeName || 'PlayerData_v1';
+      const stats = args.stats || [{ name: 'Coins', type: 'IntValue', default: 0 }];
+      const statLines = stats
+        .map(
+          (s) =>
+            `\tlocal ${s.name.replace(/[^a-zA-Z0-9_]/g, '')} = Instance.new("${s.type || 'IntValue'}")\n\t${s.name.replace(/[^a-zA-Z0-9_]/g, '')}.Name = "${s.name}"\n\t${s.name.replace(/[^a-zA-Z0-9_]/g, '')}.Value = data["${s.name}"] or ${s.default ?? 0}\n\t${s.name.replace(/[^a-zA-Z0-9_]/g, '')}.Parent = leaderstats`
+        )
+        .join('\n\n');
+      const saveLines = stats
+        .map((s) => `\t\t["${s.name}"] = leaderstats:FindFirstChild("${s.name}") and (leaderstats["${s.name}"] :: any).Value or ${s.default ?? 0},`)
+        .join('\n');
+
+      const source = `--!strict
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
+
+local PlayerStore = DataStoreService:GetDataStore("${storeName}")
+local AUTOSAVE_INTERVAL = 120
+
+local function loadData(player: Player)
+\tlocal key = "Player_" .. tostring(player.UserId)
+\tlocal success, data = pcall(function()
+\t\treturn PlayerStore:GetAsync(key)
+\tend)
+\tif not success or type(data) ~= "table" then
+\t\tdata = {}
+\tend
+
+\tlocal leaderstats = Instance.new("Folder")
+\tleaderstats.Name = "leaderstats"
+\tleaderstats.Parent = player
+
+${statLines}
+end
+
+local function saveData(player: Player)
+\tlocal leaderstats = player:FindFirstChild("leaderstats")
+\tif not leaderstats then return end
+\tlocal payload = {
+${saveLines}
+\t}
+\tlocal key = "Player_" .. tostring(player.UserId)
+\tpcall(function()
+\t\tPlayerStore:SetAsync(key, payload)
+\tend)
+end
+
+Players.PlayerAdded:Connect(loadData)
+Players.PlayerRemoving:Connect(saveData)
+
+game:BindToClose(function()
+\tif RunService:IsStudio() then
+\t\ttask.wait(1)
+\t\treturn
+\tend
+\tfor _, player in ipairs(Players:GetPlayers()) do
+\t\tsaveData(player)
+\tend
+end)
+
+task.spawn(function()
+\twhile true do
+\t\ttask.wait(AUTOSAVE_INTERVAL)
+\t\tfor _, player in ipairs(Players:GetPlayers()) do
+\t\t\tsaveData(player)
+\t\tend
+\tend
+end)
+`;
+      const tree = await loadWorkspace();
+      if (!tree.ServerScriptService) tree.ServerScriptService = { ClassName: 'ServerScriptService', Children: {} };
+      tree.ServerScriptService.Children.DataStoreManager = {
+        ClassName: 'Script',
+        Source: source,
+        Children: {},
+      };
+      await saveWorkspace(tree);
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `💾 Sistema DataStore "${storeName}" instalado en ServerScriptService/DataStoreManager con ${stats.length} estadísticas.`,
+          },
+        ],
+      };
+    }
+
+    if (name === 'roblox_search_instances') {
+      const q = (args.query || '').toLowerCase();
+      const tree = await loadWorkspace();
+      const matches = [];
+      function walk(node, currentPath) {
+        if (!node) return;
+        for (const [k, child] of Object.entries(node)) {
+          const p = currentPath ? `${currentPath}/${k}` : k;
+          if (k.toLowerCase().includes(q) || (child.ClassName || '').toLowerCase().includes(q)) {
+            matches.push({ path: p, className: child.ClassName });
+          }
+          if (child.Children) walk(child.Children, p);
+        }
+      }
+      walk(tree, '');
+      return {
+        content: [
+          {
+            type: 'text',
+            text:
+              matches.length > 0
+                ? JSON.stringify(matches, null, 2)
+                : `No se encontraron instancias que coincidan con "${args.query}".`,
           },
         ],
       };

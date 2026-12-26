@@ -55,7 +55,7 @@ jobs:
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: "BloxClaude Studio v1.0.0 (APK)"
-          body: "Descarga directa de **BloxClaude-Studio.apk** (IA estilo Claude + MCP con Token + Animador R15/R6 + Builder 3D para Roblox Studio)."
+          tag_name: v1.1.0
+          name: "BloxClaude Studio v1.1.0 — Wandel Opus 9.8 (APK)"
+          body: "Descarga directa de **BloxClaude-Studio.apk** con **Wandel Opus 9.8**, MCP con Token, Animador R15/R6, Builder 3D, UI Designer, VFX/Sonido, DataStore y Validador Luau."
           files: BloxClaude-Studio.apk

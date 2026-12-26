@@ -31,15 +31,32 @@ export async function handleChatStream({
   sendEvent,
   signal,
 }) {
-  const effectiveSystem = systemPrompt?.trim() || DEFAULT_ROBLOX_SYSTEM_PROMPT;
+  const isWandelOpus = model === 'wandel-opus-9.8' || provider === 'wandel';
+  const wandelBoost = isWandelOpus
+    ? `\n\n[MODO WANDEL OPUS 9.8 ACTIVADO]: Opera con máxima profundidad arquitectónica, cero errores y sin límites artificiales. Planifica la jerarquía completa, crea scripts Luau estrictos, animaciones KeyframeSequence, estructuras 3D, UI moderna, VFX/Sonido y DataStore seguro, validando todo con roblox_validate_luau.`
+    : '';
+  const effectiveSystem = (systemPrompt?.trim() || DEFAULT_ROBLOX_SYSTEM_PROMPT) + wandelBoost;
   const mcpTools = mcpManager.getAllTools();
 
-  if (provider === 'anthropic') {
+  // Resolve underlying provider when Wandel Opus 9.8 is selected
+  let resolvedProvider = provider;
+  let resolvedModel = model;
+  if (isWandelOpus) {
+    if (baseUrl || (apiKey && !apiKey.startsWith('sk-ant-'))) {
+      resolvedProvider = baseUrl ? 'custom' : 'openai';
+      resolvedModel = baseUrl ? (model === 'wandel-opus-9.8' ? 'anthropic/claude-sonnet-4' : model) : 'gpt-4o';
+    } else {
+      resolvedProvider = 'anthropic';
+      resolvedModel = 'claude-sonnet-4-20250514';
+    }
+  }
+
+  if (resolvedProvider === 'anthropic') {
     const key = apiKey || process.env.ANTHROPIC_API_KEY;
     if (!key) {
       sendEvent('error', {
         message:
-          'Falta la API Key de Anthropic (Claude). Abre Configuración (⚙️) en la barra lateral para ingresar tu API Key, o cambia a otro proveedor compatible.',
+          'Falta la API Key para ejecutar Wandel Opus 9.8 / Claude. Abre Configuración (⚙️) para ingresar tu API Key de Anthropic, OpenAI o un endpoint compatible.',
       });
       return;
     }
@@ -56,13 +73,13 @@ export async function handleChatStream({
       content: m.content,
     }));
 
-    const maxIterations = 25;
+    const maxIterations = isWandelOpus ? 40 : 25;
     for (let step = 0; step < maxIterations; step++) {
       if (signal?.aborted) break;
 
       const streamParams = {
-        model: model || 'claude-sonnet-4-20250514',
-        max_tokens: 8192,
+        model: resolvedModel || 'claude-sonnet-4-20250514',
+        max_tokens: isWandelOpus ? 16384 : 8192,
         system: effectiveSystem,
         messages: conversation,
       };
@@ -171,12 +188,12 @@ export async function handleChatStream({
       })),
     ];
 
-    const maxIterations = 25;
+    const maxIterations = isWandelOpus ? 40 : 25;
     for (let step = 0; step < maxIterations; step++) {
       if (signal?.aborted) break;
 
       const reqParams = {
-        model: model || 'gpt-4o',
+        model: resolvedModel || 'gpt-4o',
         messages: conversation,
         stream: true,
       };
