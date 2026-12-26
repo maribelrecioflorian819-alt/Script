@@ -2,14 +2,18 @@ import React, { useState } from 'react';
 import { X, Eye, EyeOff, Sparkles } from 'lucide-react';
 
 const PROVIDER_MODELS = {
+  wandel: [
+    { id: 'wandel-opus-9.8', label: 'Wandel Opus 9.8 (Motor Propio • Sin API Key)' },
+    { id: 'wandel-flash-4.5', label: 'Wandel Flash 4.5 (Ultra Rápido • Sin API Key)' },
+  ],
   anthropic: [
-    { id: 'wandel-opus-9.8', label: 'Wandel Opus 9.8 (Máxima Potencia • Sin Límites)' },
+    { id: 'wandel-opus-9.8', label: 'Wandel Opus 9.8 (Vía Anthropic)' },
     { id: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4' },
     { id: 'claude-3-7-sonnet-20250219', label: 'Claude 3.7 Sonnet' },
     { id: 'claude-3-5-haiku-20241022', label: 'Claude 3.5 Haiku (Rápido)' },
   ],
   openai: [
-    { id: 'wandel-opus-9.8', label: 'Wandel Opus 9.8 (Máxima Potencia)' },
+    { id: 'wandel-opus-9.8', label: 'Wandel Opus 9.8 (Vía OpenAI)' },
     { id: 'gpt-4o', label: 'GPT-4o' },
     { id: 'gpt-4.1', label: 'GPT-4.1' },
     { id: 'o3-mini', label: 'o3-mini' },
@@ -23,9 +27,7 @@ export default function SettingsModal({ settings, onSave, onClose }) {
 
   function handleProviderChange(provider) {
     const defaultModel =
-      provider === 'anthropic'
-        ? 'wandel-opus-9.8'
-        : provider === 'openai'
+      provider === 'wandel' || provider === 'anthropic' || provider === 'openai'
         ? 'wandel-opus-9.8'
         : form.model;
     setForm({ ...form, provider, model: defaultModel });
@@ -58,6 +60,7 @@ export default function SettingsModal({ settings, onSave, onClose }) {
                 value={form.provider}
                 onChange={(e) => handleProviderChange(e.target.value)}
               >
+                <option value="wandel">Wandel AI (Motor Propio — Sin API Key)</option>
                 <option value="anthropic">Anthropic (Claude)</option>
                 <option value="openai">OpenAI</option>
                 <option value="custom">Personalizado (OpenRouter / Ollama / Groq)</option>

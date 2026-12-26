@@ -14,9 +14,11 @@ import {
   Coins,
   Layers,
   Sparkles,
+  Image as ImageIcon,
 } from 'lucide-react';
 import Sidebar from './components/Sidebar.jsx';
 import McpModal from './components/McpModal.jsx';
+import SkillsModal from './components/SkillsModal.jsx';
 import SettingsModal from './components/SettingsModal.jsx';
 import ArtifactPanel from './components/ArtifactPanel.jsx';
 import MarkdownMessage from './components/MarkdownMessage.jsx';
@@ -44,11 +46,11 @@ const ROBLOX_STARTERS = [
       'Crea un sistema de combate cuerpo a cuerpo completo para Roblox Studio con 3 combos, validación en el servidor, cooldowns y efectos visuales en el cliente. Valida todos los scripts con roblox_validate_luau y créalos vía MCP.',
   },
   {
-    icon: Coins,
-    title: 'Tycoon + DataStore Sin Errores',
-    desc: 'Generador de dinero, botones de compra y guardado seguro automático.',
+    icon: ImageIcon,
+    title: 'Generar Imagen / Icono Roblox',
+    desc: 'Crea iconos, espadas, monedas, escudos o logos sin API Key.',
     prompt:
-      'Diseña la arquitectura y los scripts Luau para un juego Tycoon en Roblox Studio con sistema de DataStore seguro (BindToClose y auto-guardado), botones de compra y dropper, validando todo sin errores.',
+      'Genera una imagen de icono épico para mi juego de Roblox con una espada legendaria de fuego.',
   },
 ];
 
@@ -118,7 +120,7 @@ export default function App() {
       // ignore
     }
     return {
-      provider: 'anthropic',
+      provider: 'wandel',
       model: 'wandel-opus-9.8',
       apiKey: '',
       baseUrl: '',
@@ -128,7 +130,9 @@ export default function App() {
   });
 
   const [mcpServers, setMcpServers] = useState([]);
+  const [skills, setSkills] = useState([]);
   const [showMcpModal, setShowMcpModal] = useState(false);
+  const [showSkillsModal, setShowSkillsModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [artifact, setArtifact] = useState(null);
   const [input, setInput] = useState('');
@@ -145,6 +149,7 @@ export default function App() {
     (sum, s) => sum + (s.tools?.length || 0),
     0
   );
+  const activeSkillsCount = skills.filter((s) => s.enabled).length;
   const hasRobloxMcp = connectedServers.some((s) =>
     s.tools?.some((t) => t.name === 'roblox_create_script')
   );
@@ -160,11 +165,24 @@ export default function App() {
 
   useEffect(() => {
     refreshMcpServers();
+    refreshSkills();
   }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [activeChat?.messages?.length, isStreaming]);
+
+  async function refreshSkills() {
+    try {
+      const res = await fetch('/api/skills');
+      if (res.ok) {
+        const data = await res.json();
+        setSkills(data.skills || []);
+      }
+    } catch {
+      // ignore
+    }
+  }
 
   async function refreshMcpServers() {
     try {
@@ -365,9 +383,11 @@ export default function App() {
         onNewChat={handleNewChat}
         onDeleteChat={handleDeleteChat}
         onOpenMcp={() => setShowMcpModal(true)}
+        onOpenSkills={() => setShowSkillsModal(true)}
         onOpenSettings={() => setShowSettingsModal(true)}
         connectedMcpCount={connectedServers.length}
         totalToolsCount={totalTools}
+        activeSkillsCount={activeSkillsCount}
       />
 
       <main className="main-workspace">
@@ -549,6 +569,14 @@ export default function App() {
           servers={mcpServers}
           onClose={() => setShowMcpModal(false)}
           onRefresh={refreshMcpServers}
+        />
+      )}
+
+      {showSkillsModal && (
+        <SkillsModal
+          skills={skills}
+          onClose={() => setShowSkillsModal(false)}
+          onRefresh={refreshSkills}
         />
       )}
 

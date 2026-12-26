@@ -52,10 +52,12 @@ jobs:
           name: BloxClaude-Studio-APK
           path: BloxClaude-Studio.apk
 
-      - name: Publish APK to GitHub Release
+      - name: Publish APK & Plugin to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: "BloxClaude Studio v1.1.0 — Wandel Opus 9.8 (APK)"
-          body: "Descarga directa de **BloxClaude-Studio.apk** con **Wandel Opus 9.8**, MCP con Token, Animador R15/R6, Builder 3D, UI Designer, VFX/Sonido, DataStore y Validador Luau."
-          files: BloxClaude-Studio.apk
+          tag_name: v1.2.0
+          name: "BloxClaude Studio v1.2.0 — Wandel Opus 9.8 (APK + Plugin)"
+          body: "Descarga directa de **BloxClaude-Studio.apk** y el plugin **BloxClaudeBridge.luau** (Motor propio Wandel Opus 9.8 sin API Key + Generador de Imágenes + Skills + Código de conexión para Roblox Studio)."
+          files: |
+            BloxClaude-Studio.apk
+            roblox-plugin/BloxClaudeBridge.luau

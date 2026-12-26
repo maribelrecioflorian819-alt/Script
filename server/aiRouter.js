@@ -1,6 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
 import { mcpManager } from './mcpManager.js';
+import { skillsManager } from './skillsManager.js';
+import { runWandelEngine } from './wandelEngine.js';
 
 export const DEFAULT_ROBLOX_SYSTEM_PROMPT = `Eres BloxClaude, un asistente de IA experto en desarrollo de videojuegos en Roblox Studio, Animador (R6/R15/TweenService), Builder 3D y programador Luau sin límites ni errores.
 
@@ -23,28 +25,39 @@ function formatMcpResultText(mcpResponse) {
 
 export async function handleChatStream({
   messages,
-  provider = 'anthropic',
-  model,
+  provider = 'wandel',
+  model = 'wandel-opus-9.8',
   apiKey,
   baseUrl,
   systemPrompt,
   sendEvent,
   signal,
 }) {
-  const isWandelOpus = model === 'wandel-opus-9.8' || provider === 'wandel';
+  // Standalone built-in Wandel models (zero external API key required!)
+  const hasExternalKey = Boolean(apiKey || process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY || baseUrl);
+  if (provider === 'wandel' || (!hasExternalKey && (model === 'wandel-opus-9.8' || model === 'wandel-flash-4.5'))) {
+    await runWandelEngine({ messages, model, sendEvent });
+    return;
+  }
+
+  const isWandelOpus = model === 'wandel-opus-9.8';
+  const activeSkills = skillsManager.getActive();
+  const skillsBlock =
+    activeSkills.length > 0
+      ? `\n\n[SKILLS ACTIVAS]:\n${activeSkills.map((s) => `- ${s.name}: ${s.instructions}`).join('\n')}`
+      : '';
   const wandelBoost = isWandelOpus
     ? `\n\n[MODO WANDEL OPUS 9.8 ACTIVADO]: Opera con máxima profundidad arquitectónica, cero errores y sin límites artificiales. Planifica la jerarquía completa, crea scripts Luau estrictos, animaciones KeyframeSequence, estructuras 3D, UI moderna, VFX/Sonido y DataStore seguro, validando todo con roblox_validate_luau.`
     : '';
-  const effectiveSystem = (systemPrompt?.trim() || DEFAULT_ROBLOX_SYSTEM_PROMPT) + wandelBoost;
+  const effectiveSystem = (systemPrompt?.trim() || DEFAULT_ROBLOX_SYSTEM_PROMPT) + skillsBlock + wandelBoost;
   const mcpTools = mcpManager.getAllTools();
 
-  // Resolve underlying provider when Wandel Opus 9.8 is selected
   let resolvedProvider = provider;
   let resolvedModel = model;
   if (isWandelOpus) {
     if (baseUrl || (apiKey && !apiKey.startsWith('sk-ant-'))) {
       resolvedProvider = baseUrl ? 'custom' : 'openai';
-      resolvedModel = baseUrl ? (model === 'wandel-opus-9.8' ? 'anthropic/claude-sonnet-4' : model) : 'gpt-4o';
+      resolvedModel = baseUrl ? 'anthropic/claude-sonnet-4' : 'gpt-4o';
     } else {
       resolvedProvider = 'anthropic';
       resolvedModel = 'claude-sonnet-4-20250514';

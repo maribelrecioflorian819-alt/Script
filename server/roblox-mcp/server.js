@@ -192,11 +192,67 @@ function startBridgeServer() {
       return;
     }
 
+    if (req.url === '/pair/register' && req.method === 'POST') {
+      lastPluginPollAt = Date.now();
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => {
+        try {
+          const { code } = JSON.parse(body || '{}');
+          if (code) {
+            globalThis.__activePairingCode = String(code).toUpperCase();
+            globalThis.__pairingClaimed = false;
+          }
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ registered: true, code: globalThis.__activePairingCode }));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: err.message }));
+        }
+      });
+      return;
+    }
+
+    if (req.url === '/pair/claim' && req.method === 'POST') {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => {
+        try {
+          const { code } = JSON.parse(body || '{}');
+          const normalized = String(code || '').trim().toUpperCase();
+          if (
+            normalized &&
+            globalThis.__activePairingCode &&
+            normalized === globalThis.__activePairingCode &&
+            isStudioConnected()
+          ) {
+            globalThis.__pairingClaimed = true;
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ paired: true, code: normalized }));
+          } else {
+            res.writeHead(404, { 'Content-Type': 'application/json' });
+            res.end(
+              JSON.stringify({
+                paired: false,
+                error: 'Código no encontrado o plugin de Roblox Studio desconectado.',
+              })
+            );
+          }
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: err.message }));
+        }
+      });
+      return;
+    }
+
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(
       JSON.stringify({
         name: 'BloxClaude Roblox Studio Bridge',
         studioConnected: isStudioConnected(),
+        pairingCode: globalThis.__activePairingCode || null,
+        paired: Boolean(globalThis.__pairingClaimed),
         tokenRequired: Boolean(REQUIRED_TOKEN),
       })
     );

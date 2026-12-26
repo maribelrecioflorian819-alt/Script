@@ -270,11 +270,34 @@ local function pollLoop()
 	end
 end
 
+local function generatePairingCode(): string
+	local chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	local code = "BLX-"
+	for i = 1, 4 do
+		local idx = math.random(1, #chars)
+		code ..= string.sub(chars, idx, idx)
+	end
+	return code
+end
+
 toggleButton.Click:Connect(function()
 	isRunning = not isRunning
 	toggleButton:SetActive(isRunning)
 	if isRunning then
-		print("[BloxClaude] Conectado a " .. BRIDGE_URL)
+		local code = generatePairingCode()
+		pcall(function()
+			HttpService:RequestAsync({
+				Url = BRIDGE_URL .. "/pair/register",
+				Method = "POST",
+				Headers = getHeaders(),
+				Body = HttpService:JSONEncode({ code = code }),
+			})
+		end)
+		print("==================================================")
+		print("[BloxClaude] PLUGIN ACTIVADO EN ROBLOX STUDIO")
+		print("[BloxClaude] TU CODIGO DE CONEXION ES: " .. code)
+		print("[BloxClaude] Escribe este codigo en el chat para conectar!")
+		print("==================================================")
 		task.spawn(pollLoop)
 	else
 		print("[BloxClaude] Desconectado")

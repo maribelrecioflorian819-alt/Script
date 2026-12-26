@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, MessageSquare, Trash2, Plug, Settings, Gamepad2 } from 'lucide-react';
+import { Plus, MessageSquare, Trash2, Plug, Settings, Gamepad2, Sparkles } from 'lucide-react';
 
 export default function Sidebar({
   conversations,
@@ -8,15 +8,17 @@ export default function Sidebar({
   onNewChat,
   onDeleteChat,
   onOpenMcp,
+  onOpenSkills,
   onOpenSettings,
   connectedMcpCount,
   totalToolsCount,
+  activeSkillsCount,
 }) {
   return (
     <aside className="sidebar" id="app-sidebar">
       <div className="sidebar-header">
         <div className="brand">
-          <div className="brand-mark">B</div>
+          <div className="brand-mark">W</div>
           <span>BloxClaude</span>
         </div>
         <span
@@ -29,7 +31,7 @@ export default function Sidebar({
             borderRadius: '6px',
           }}
         >
-          Roblox MCP
+          Opus 9.8
         </span>
       </div>
 
@@ -73,6 +75,16 @@ export default function Sidebar({
       </div>
 
       <div className="sidebar-footer">
+        <button type="button" className="sidebar-action-btn" id="open-skills-btn" onClick={onOpenSkills}>
+          <span className="sidebar-action-left">
+            <Sparkles size={16} />
+            <span>Skills IA</span>
+          </span>
+          <span className={`mcp-badge ${activeSkillsCount === 0 ? 'empty' : ''}`}>
+            {activeSkillsCount}
+          </span>
+        </button>
+
         <button type="button" className="sidebar-action-btn" id="open-mcp-btn" onClick={onOpenMcp}>
           <span className="sidebar-action-left">
             <Plug size={16} />
