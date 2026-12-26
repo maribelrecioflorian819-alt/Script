@@ -115,7 +115,13 @@ export default function App() {
   const [settings, setSettings] = useState(() => {
     try {
       const saved = localStorage.getItem('bloxclaude_settings');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (!parsed.apiKey && parsed.provider !== 'custom') {
+          return { ...parsed, provider: 'wandel', model: parsed.model || 'wandel-opus-9.8' };
+        }
+        return parsed;
+      }
     } catch {
       // ignore
     }
@@ -275,6 +281,10 @@ export default function App() {
         }),
       });
 
+      if (!response.ok || !response.body) {
+        throw new Error('OFFLINE_FALLBACK');
+      }
+
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
@@ -350,11 +360,27 @@ export default function App() {
       }
     } catch (err) {
       if (err.name !== 'AbortError') {
-        updateChatMessages(chatId, (msgs) =>
-          msgs.map((m) =>
-            m.id === assistantId ? { ...m, error: err.message } : m
-          )
-        );
+        // Run built-in client-side Wandel Opus 9.8 engine when backend is unreachable (Android APK / static)
+        await runClientWandelEngine({
+          text,
+          model: settings.model,
+          onTool: (tool) => {
+            updateChatMessages(chatId, (msgs) =>
+              msgs.map((m) =>
+                m.id === assistantId
+                  ? { ...m, tools: [...(m.tools || []), tool] }
+                  : m
+              )
+            );
+          },
+          onChunk: (delta) => {
+            updateChatMessages(chatId, (msgs) =>
+              msgs.map((m) =>
+                m.id === assistantId ? { ...m, content: m.content + delta } : m
+              )
+            );
+          },
+        });
       }
     } finally {
       setIsStreaming(false);
