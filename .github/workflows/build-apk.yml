@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -40,8 +43,19 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug
 
+      - name: Rename APK for Release
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk BloxClaude-Studio.apk
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: BloxClaude-Studio-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: BloxClaude-Studio.apk
+
+      - name: Publish APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: "BloxClaude Studio v1.0.0 (APK)"
+          body: "Descarga directa de **BloxClaude-Studio.apk** (IA estilo Claude + MCP con Token + Animador R15/R6 + Builder 3D para Roblox Studio)."
+          files: BloxClaude-Studio.apk
